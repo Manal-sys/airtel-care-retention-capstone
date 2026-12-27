@@ -84,3 +84,121 @@ def validate_record(record, schema):
             violations.append((field, "allowed"))
 
     return violations
+
+if __name__ == "__main__":
+    from pathlib import Path
+    from collections import Counter
+    import pandas as pd
+
+    root = Path(__file__).resolve().parent
+
+    raw = pd.read_csv(
+        root / "data/raw_subscribers.csv",
+        dtype=str,
+        keep_default_na=False
+    )
+    clean = pd.read_csv(
+        root / "data/clean/subscribers.csv",
+        dtype=str,
+        keep_default_na=False
+    )
+
+    report = []
+    summary = []
+
+    for stage, df in [("raw", raw), ("clean", clean)]:
+        counts = Counter()
+        rows_with_violations = 0
+
+        for record in df.to_dict(orient="records"):
+            violations = validate_record(record, SCHEMA)
+            if violations:
+                rows_with_violations += 1
+            for field, rule in violations:
+                counts[(field, rule)] += 1
+
+        for (field, rule), count in sorted(counts.items()):
+            report.append({
+                "stage": stage,
+                "field": field,
+                "rule": rule,
+                "violations": count
+            })
+
+        summary.append({
+            "stage": stage,
+            "field": "ALL",
+            "rule": "rows_with_any_violation",
+            "violations": rows_with_violations
+        })
+
+    report.extend(summary)
+
+    output = root / "outputs"
+    output.mkdir(exist_ok=True)
+
+    pd.DataFrame(
+        report,
+        columns=["stage", "field", "rule", "violations"]
+    ).to_csv(output / "validation_report.csv", index=False)
+
+    print("Validation report created.")
+
+if __name__ == "__main__":
+    from pathlib import Path
+    from collections import Counter
+    import pandas as pd
+
+    root = Path(__file__).resolve().parent
+
+    raw = pd.read_csv(
+        root / "data/raw_subscribers.csv",
+        dtype=str,
+        keep_default_na=False
+    )
+    clean = pd.read_csv(
+        root / "data/clean/subscribers.csv",
+        dtype=str,
+        keep_default_na=False
+    )
+
+    report = []
+    summary = []
+
+    for stage, df in [("raw", raw), ("clean", clean)]:
+        counts = Counter()
+        rows_with_violations = 0
+
+        for record in df.to_dict(orient="records"):
+            violations = validate_record(record, SCHEMA)
+            if violations:
+                rows_with_violations += 1
+            for field, rule in violations:
+                counts[(field, rule)] += 1
+
+        for (field, rule), count in sorted(counts.items()):
+            report.append({
+                "stage": stage,
+                "field": field,
+                "rule": rule,
+                "violations": count
+            })
+
+        summary.append({
+            "stage": stage,
+            "field": "ALL",
+            "rule": "rows_with_any_violation",
+            "violations": rows_with_violations
+        })
+
+    report.extend(summary)
+
+    output = root / "outputs"
+    output.mkdir(exist_ok=True)
+
+    pd.DataFrame(
+        report,
+        columns=["stage", "field", "rule", "violations"]
+    ).to_csv(output / "validation_report.csv", index=False)
+
+    print("Validation report created.")
